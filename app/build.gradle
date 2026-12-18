@@ -3,13 +3,14 @@ plugins { id 'com.android.application' }
 android {
     namespace 'in.bhumisathi.app'
     compileSdk 34
+    sourceSets.main.assets.srcDirs = ['../web']
 
     defaultConfig {
         applicationId 'in.bhumisathi.app'
         minSdk 23
         targetSdk 34
-        versionCode 1
-        versionName '1.0.0'
+        versionCode 3
+        versionName '2.1.0'
     }
 
     compileOptions {
