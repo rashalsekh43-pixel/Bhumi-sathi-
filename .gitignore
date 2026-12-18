@@ -1,0 +1,15 @@
+node_modules/
+.gradle/
+**/build/
+public/
+*.apk
+*.jks
+*.p12
+local.properties
+*.idsig
+.wrangler/
+
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
