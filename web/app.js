@@ -64,6 +64,103 @@ async function discover() {
 function portalLink(id) {
   return '<a class="primary" href="'+(links[id]||portal)+'" '+(native?"":'target="_blank" rel="noopener noreferrer"')+'>'+t("Open Banglarbhumi","বাংলারভূমি খুলুন")+icon("arrow-up-right")+'</a>';
 }
+const districts = [
+ ["Alipurduar","আলিপুরদুয়ার"],["Bankura","বাঁকুড়া"],["Birbhum","বীরভূম"],
+ ["Cooch Behar","কোচবিহার"],["Dakshin Dinajpur","দক্ষিণ দিনাজপুর"],["Darjeeling","দার্জিলিং"],
+ ["Hooghly","হুগলি"],["Howrah","হাওড়া"],["Jalpaiguri","জলপাইগুড়ি"],["Jhargram","ঝাড়গ্রাম"],
+ ["Kalimpong","কালিম্পং"],["Kolkata","কলকাতা"],["Malda","মালদা"],["Murshidabad","মুর্শিদাবাদ"],
+ ["Nadia","নদিয়া"],["North 24 Parganas","উত্তর ২৪ পরগনা"],["Paschim Bardhaman","পশ্চিম বর্ধমান"],
+ ["Paschim Medinipur","পশ্চিম মেদিনীপুর"],["Purba Bardhaman","পূর্ব বর্ধমান"],["Purba Medinipur","পূর্ব মেদিনীপুর"],
+ ["Purulia","পুরুলিয়া"],["South 24 Parganas","দক্ষিণ ২৪ পরগনা"],["Uttar Dinajpur","উত্তর দিনাজপুর"]
+];
+// The draft only lives in this tab. No identifiers are sent to the link service.
+let draft = {};
+let step = 0;
+function landing() {
+  return `<section class="hero">
+    <div class="copy">
+      <div class="eyebrow">${icon("map-pin")}${t("West Bengal · Land services","পশ্চিমবঙ্গ · ভূমি পরিষেবা")}</div>
+      <h1>${t("Your land, <br>made <em>simple.</em>","জমির কাজ, <br><em>এখন সহজ।</em>")}</h1>
+      <p>${t("Prepare your plot or khatian search in a few simple steps.","কয়েকটি সহজ ধাপে দাগ বা খতিয়ান খোঁজার প্রস্তুতি নিন।")}</p>
+      <button class="primary" data-desk="property">${icon("map-pinned")}${step?t("Resume search prep","আবার শুরু করুন"):t("Prepare a search","অনুসন্ধানের প্রস্তুতি")}${icon("arrow-right")}</button>
+    </div>
+    <div class="land-badge">${icon("layers")}${t("Plot & khatian","দাগ ও খতিয়ান")}</div>
+  </section>`;
+}
+function drawDesk() {
+  const titles=[t("Location","এলাকা"),t("Reference","নম্বর"),t("Review","যাচাই")];
+  const input = (key,label,placeholder) => `<label>${label}<input name="${key}" maxlength="70" required pattern=".*\\S.*" placeholder="${placeholder}"></label>`;
+  const kind=draft.type==="khatian"?t("Khatian number","খতিয়ান নম্বর"):t("Plot (dag) number","দাগ নম্বর");
+  const first=`<h2>${t("Where is the land?","জমি কোথায়?")}</h2>
+    <label>${t("District","জেলা")}<select name="district" required><option value="">${t("Choose district","জেলা বেছে নিন")}</option>
+    ${districts.map(([en,b])=>'<option value="'+en+'">'+t(en,b)+'</option>').join("")}</select></label>
+    ${input("block",t("Block or municipality","ব্লক বা পুরসভা"),t("Enter the local area","এলাকার নাম লিখুন"))}
+    ${input("mouza",t("Mouza","মৌজা"),t("As shown on your deed","দলিল অনুযায়ী নাম"))}`;
+  const second=`<h2>${t("Which number do you have?","কোন নম্বরটি আছে?")}</h2>
+    <div class="modes">${["plot","khatian"].map((k,i)=>`<button type="button" aria-pressed="${draft.type===k}" data-kind="${k}">${icon(i?"book-open":"map")}${i?t("Khatian","খতিয়ান"):t("Plot / Dag","দাগ")}</button>`).join("")}</div>
+    ${input("number",kind,t("Include any slash or sub-number","প্রযোজ্য হলে বাটা নম্বর দিন"))}
+    <p class="hint">${t("Use a number from your own documents. You’ll check it on Banglarbhumi after reviewing your entries.","নিজের নথির নম্বর লিখুন। পরের ধাপে দেখে নিয়ে বাংলারভূমিতে যাচাই করুন।")}</p>`;
+  const review=`<h2>${t("Your search details","আপনার অনুসন্ধানের তথ্য")}</h2>
+    <small>${t("Entered by you · Not a verified record","আপনার দেওয়া তথ্য · সরকারি রেকর্ড নয়")}</small>
+    <div class="slip"></div>
+    <p class="hint">${t("Select Know Your Property on Banglarbhumi. Choose the same location and enter your number there. No details transfer automatically.","বাংলারভূমিতে Know Your Property বেছে নিন। একই এলাকা ও নম্বর দিন। কোনো তথ্য নিজে থেকে পাঠানো হয় না।")}</p>
+    ${portalLink("property")}`;
+  $("main").innerHTML=`<div class="heading"><button data-page="home">${icon("arrow-left")}${t("Home","হোম")}</button>
+    <button id="reset">${icon("rotate-ccw")}${t("Clear details","তথ্য মুছুন")}</button></div>
+    <section class="desk"><aside><h2>${t("Land search","জমির অনুসন্ধান")}</h2>
+    <ol>${titles.map((v,i)=>`<li class="${step>=i+1?"done":""}"><b>${step>i+1?icon("check"):format(i+1)}</b>${v}</li>`).join("")}</ol></aside>
+    <form class="box" autocomplete="off" id="details">
+     ${[first,second,review][step-1]}
+     <div class="flow">${step>1?'<button type="button" id="back">'+icon("arrow-left")+t("Back","পিছনে")+'</button>':""}
+     ${step<3?'<button class="primary">'+t("Continue","এগিয়ে যান")+icon("arrow-right")+'</button>':"<button type='button' data-help>"+t("Need help?","সাহায্য")+"</button>"}</div>
+     <small>${icon("lock-keyhole")}${t("Temporary draft on this device. Clear it when finished.","শুধু এই ডিভাইসে অস্থায়ী খসড়া। কাজ শেষে মুছে দিন।")}</small>
+    </form></section>`;
+  const form=$("#details");
+  form.querySelectorAll("[name]").forEach(el=>{
+    el.value=draft[el.name]||"";
+    el.oninput=()=>draft[el.name]=el.value;
+  });
+  form.querySelectorAll("[data-kind]").forEach(el=>el.onclick=()=>{
+    if(draft.type===el.dataset.kind) return;
+    draft.type=el.dataset.kind;
+    draft.number="";
+    drawDesk();
+  });
+  if(step===3) {
+    const fields=[[t("District","জেলা"),draft.district],[t("Block","ব্লক"),draft.block],[t("Mouza","মৌজা"),draft.mouza],[kind,draft.number]];
+    for(const [label,value] of fields) {
+      const row=document.createElement("button");
+      row.type="button";
+      row.innerHTML='<span>'+label+'<strong></strong></span>'+icon("copy");
+      row.querySelector("strong").textContent=value;
+      row.onclick=async()=>{
+        try {
+          await navigator.clipboard.writeText(value);
+          notice(t("Copied","কপি হয়েছে"));
+        } catch {
+          const range=document.createRange();
+          range.selectNodeContents(row.querySelector("strong"));
+          getSelection().removeAllRanges();
+          getSelection().addRange(range);
+          notice(t("Select Copy on your device","ডিভাইসে কপি বেছে নিন"));
+        }
+      };
+      $(".slip").append(row);
+    }
+  }
+  $("#reset").onclick=()=>{draft={};step=0;go("home");};
+  if(step>1) $("#back").onclick=()=>{step--;render();window.scrollTo(0,0);};
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(step>=3) return;
+    for(const [key,value] of new FormData(form)) draft[key]=value.trim();
+    step++;
+    render();
+    window.scrollTo(0,0);
+  };
+  paint();
+}
+
 function render() {
   document.documentElement.lang=bn?"bn":"en";
   $("#brand strong").textContent=t("Bhumi Sathi","ভূমি সাথী");
@@ -74,15 +171,10 @@ function render() {
   $("#install").innerHTML=icon("download")+t("Install app","ইনস্টল");
   $("footer").innerHTML='<span>'+icon("shield-check")+t("Independent guide · Not a government app","স্বতন্ত্র সহায়িকা · সরকারি অ্যাপ নয়")+'</span><button data-help>'+t("Help & privacy","সহায়তা ও গোপনীয়তা")+icon("circle-help")+'</button>';
   const home=page==="home";
-  if(page==="tools") renderTools();
+  if(page==="desk") drawDesk();
+  else if(page==="tools") renderTools();
   else {
-    $("main").innerHTML = (home ? `<section class="hero">
-      <div class="copy">
-        <div class="eyebrow">${icon("map-pin")}${t("West Bengal · Land services","পশ্চিমবঙ্গ · ভূমি পরিষেবা")}</div>
-        <h1>${t("Your land, <br>made <em>simple.</em>","জমির কাজ,<br><em>এখন সহজ।</em>")}</h1>
-        <p>${t("Find the right service, prepare your documents and continue on the official Banglarbhumi portal.","পরিষেবা খুঁজুন, নথি প্রস্তুত করুন ও সরকারি বাংলারভূমি পোর্টালে যান।")}</p>
-        ${portalLink()}
-      </div></section>` : "") +
+    $("main").innerHTML = (home ? landing() : "") +
       `<div class="heading"><h2>${home?t("Popular services","জনপ্রিয় পরিষেবা"):page==="saved"?t("Saved services","সংরক্ষিত পরিষেবা"):t("All services","সব পরিষেবা")}</h2>
        ${home?'<button data-page="services">'+t("View all","সব দেখুন")+icon("arrow-right")+'</button>':""}</div>
        <div class="filters"><label class="search">${icon("search")}<input type="search" id="query" aria-label="${t("Search services","পরিষেবা খুঁজুন")}" placeholder="${t("Search by service or keyword","পরিষেবা খুঁজুন")}"></label>
@@ -118,6 +210,7 @@ function guide(s) {
   modal(t(s[3],s[4]),`<p>${t(s[8],s[9])}</p><div class="heading"><h3>${t("Keep ready","প্রস্তুত রাখুন")}</h3><strong id="progress"></strong></div>
     ${list.map(key=>`<label class="check"><input type="checkbox" value="${key}" ${checks[current+"-"+key]?"checked":""}>${t(...items[key])}</label>`).join("")}
     <p class="hint">${t("This checklist stays on this device. Confirm requirements on the official portal. Enter passwords, OTPs and payment details only there.","চেকলিস্ট এই ডিভাইসেই থাকে। সরকারি পোর্টালে নিয়ম যাচাই করুন। পাসওয়ার্ড, ওটিপি ও পেমেন্টের তথ্য শুধু সেখানেই দিন।")}</p>
+    ${["property","ror","map","index"].includes(current)?'<button class="primary" data-desk="'+current+'">'+t("Prepare search details","অনুসন্ধানের তথ্য তৈরি করুন")+icon("arrow-right")+'</button>':""}
     ${portalLink(current)}<small>banglarbhumi.gov.in · ${links[current]?t("Official service","সরকারি পরিষেবা"):t("Opens the official homepage","সরকারি হোমপেজ খুলবে")}</small>
     <button data-help>${t("Portal not opening?","পোর্টাল খুলছে না?")}</button>`);
   function count() { $("#progress").textContent=format(list.filter(k=>checks[current+"-"+k]).length)+" / "+format(list.length); }
@@ -135,7 +228,7 @@ function help() {
     <h3>${t("If the portal is unavailable","পোর্টাল না খুললে")}</h3>
     <p>${t("Check your connection and try banglarbhumi.gov.in again later. If a payment is interrupted, verify its status before retrying. For urgent help contact your local BL&LRO office.","ইন্টারনেট পরীক্ষা করুন ও পরে banglarbhumi.gov.in আবার খুলুন। টাকা দেওয়ার সময় সমস্যা হলে আবার দেওয়ার আগে স্ট্যাটাস দেখুন। জরুরি প্রয়োজনে স্থানীয় ভূমি ও ভূমি সংস্কার দপ্তরে যোগাযোগ করুন।")}</p>
     <h3>${t("Your device","আপনার ডিভাইস")}</h3>
-    <p>${t("Language, bookmarks and ticks are saved locally. We do not ask for names, property numbers, passwords or payments.","ভাষা, বুকমার্ক ও টিক এই ডিভাইসে থাকে। আমরা নাম, জমির নম্বর, পাসওয়ার্ড বা টাকা চাই না।")}</p>
+    <p>${t("Language, bookmarks and ticks are saved locally. Search drafts are temporary and stay on this device. We never ask for passwords or payments.","ভাষা, বুকমার্ক ও টিক এই ডিভাইসে থাকে। অনুসন্ধানের খসড়া সাময়িকভাবে এই ডিভাইসেই থাকে। আমরা পাসওয়ার্ড বা টাকা চাই না।")}</p>
     ${portalLink()}`);
 }
 
@@ -166,7 +259,7 @@ function install() {
     <p>${t("Keep the guides and calculator on your device. Government services still need an internet connection.","সহায়িকা ও হিসাব অফলাইনে ব্যবহার করুন। সরকারি পরিষেবায় ইন্টারনেট লাগবে।")}</p>
     <h3>Android</h3>
     <a class="primary" href="./Bhumi-Sathi.apk" download>${icon("download")}${t("Download Android APK","অ্যান্ড্রয়েড APK ডাউনলোড")}</a>
-    <small>${t("Version 2.0 · Android 6 or newer · Independent release","সংস্করণ ২.০ · অ্যান্ড্রয়েড ৬ বা নতুন · স্বতন্ত্র অ্যাপ")}</small>
+    <small>${t("Version 2.1 · Android 6 or newer · Independent release","সংস্করণ ২.১ · অ্যান্ড্রয়েড ৬ বা নতুন · স্বতন্ত্র অ্যাপ")}</small>
     <p>${t("Open the downloaded APK and follow Android’s installation prompts. Only install software you trust.","ডাউনলোড করা APK খুলে নির্দেশ অনুসরণ করুন। শুধু বিশ্বস্ত অ্যাপ ইনস্টল করুন।")}</p>
     <h3>${t("Install from your browser","ব্রাউজার থেকে ইনস্টল")}</h3>
     ${promptInstall?'<button class="primary" id="web-install">'+t("Install web app","ওয়েব অ্যাপ ইনস্টল")+'</button>':""}
@@ -186,6 +279,7 @@ function go(next) {
 }
 window.bhumiBack=()=>{
   if(dialog.open) dialog.close();
+  else if(page==="desk" && step>1) {step--;render();}
   else if(page!=="home") go("home");
   else return false;
   return true;
@@ -194,6 +288,11 @@ document.addEventListener("click",event=>{
   const button=event.target.closest("button");
   if(!button) return;
   const {page:next,tab:category,service,save,help:info}=button.dataset;
+  if(button.dataset.desk) {
+    if(dialog.open) dialog.close();
+    if(!step){ step=1; draft.type=button.dataset.desk==="ror"?"khatian":"plot"; }
+    go("desk");
+  }
   if(next) go(next);
   if(category){tab=category;cards();}
   if(service) guide(services.find(s=>s[0]===service));

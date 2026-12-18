@@ -138,3 +138,32 @@ dialog{padding:20px}
 }
 @media(max-width:365px){#brand{font-size:16px}#install{padding:9px}#install svg{display:none}.actions{gap:8px}#tabs button{padding:9px 8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.land-badge{position:absolute;right:4%;bottom:7%;background:#fffffff0;padding:10px 15px;display:flex;gap:8px;align-items:center;border-radius:30px;box-shadow:0 5px 18px #123c3525;font-size:13px;font-weight:800}
+.desk{display:grid;grid-template-columns:36% 1fr;overflow:hidden;background:white;border:1px solid var(--line);border-radius:26px;box-shadow:0 14px 40px #123c350a}
+.desk aside{background:linear-gradient(#124e42 54%,transparent 80%),url(fields.svg) center bottom/auto 48% no-repeat,#124e42;color:white;padding:38px}
+.desk ol{padding:0;list-style:none;display:grid;gap:18px;margin:28px 0 220px}
+.desk li{display:flex;gap:12px;align-items:center;color:#bfd8d0;font-weight:700}
+.desk li b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid #ffffff57}
+.desk li.done{color:white}
+.done b{color:#124e42;background:#d3ed8a}
+.desk .box{padding:40px clamp(24px,5vw,76px);border:none;align-self:center}
+.flow,.modes,.slip button{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:22px 0}
+.modes button{flex:1;border:1px solid var(--line);border-radius:14px;padding:16px 0}
+.modes button[aria-pressed=true]{border-color:var(--green);background:#e7f4e8;color:var(--green)}
+.slip button{width:100%;text-align:left;margin:0;padding:10px 2px;border-bottom:1px dashed #bccdc6;font-size:12px;color:var(--muted)}
+.slip strong{display:block;font-size:16px;color:var(--ink);overflow-wrap:anywhere}
+.slip{margin:14px 0}
+.desk .hint{margin:14px 0}
+.desk small svg{width:14px;vertical-align:middle;margin-right:6px}
+#panel [data-desk]+a{color:var(--green);background:transparent;box-shadow:none}
+@media(max-width:820px){
+.desk{grid-template-columns:1fr}
+.desk aside{padding:20px;background:#124e42}
+.desk ol{margin:15px 0 0;display:flex;justify-content:space-between;gap:3px;font-size:12px}
+.desk li{gap:5px}
+.desk li b{height:23px;width:23px}
+.desk li svg{width:14px}
+.desk .box{padding:24px 18px}
+.desk .box h2{font-size:22px}
+.land-badge{font-size:11px;bottom:4%;padding:6px 10px}
+}

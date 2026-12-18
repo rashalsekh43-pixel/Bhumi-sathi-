@@ -2,7 +2,7 @@
 
 [Website](https://bhumi-sathi.pages.dev/) · [Download the Android APK](https://bhumi-sathi.pages.dev/Bhumi-Sathi.apk)
 
-Independent, bilingual guide to West Bengal land services. Includes 12 searchable guides, checklists, bookmarks and a land area and equal-share calculator. Preferences and checklist ticks stay on each device. The calculator uses conventional West Bengal units and does not establish property rights.
+Independent, bilingual guide to West Bengal land services. Includes 12 searchable guides, checklists, bookmarks and a land area and equal-share calculator. Preferences and checklist ticks stay on each device. The three-step district, block, mouza and plot or khatian worksheet stays in memory until cleared or reloaded. Users copy details manually to the official portal. The calculator uses conventional West Bengal units and does not establish property rights.
 
 ## Official services
 

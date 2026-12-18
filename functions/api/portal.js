@@ -19,11 +19,13 @@ export function publicLink(href, base) {
 
 async function readPortal() {
   const controller = new AbortController();
-  const timeout = setTimeout(()=>controller.abort(),4500);
+  const timeout = setTimeout(()=>controller.abort(),8000);
+  let status = "unreachable";
   try {
     let url = new URL(origin);
     for(let n=0;n<3;n++) {
       const page = await fetch(url,{redirect:"manual",signal:controller.signal,headers:{Accept:"text/html"}});
+      status = String(page.status);
       if (page.status>=300 && page.status<400 && page.headers.has("location")) {
         url = new URL(page.headers.get("location"),url);
         if(url.origin!==origin || url.username || url.password || url.search || url.pathname.includes(";")) break;
@@ -38,11 +40,11 @@ async function readPortal() {
         }
       });
       await parser.transform(page).arrayBuffer();
-      return links;
+      return {links,status};
     }
   } catch { /* Keep the portal homepage as the fallback. */ }
   finally { clearTimeout(timeout); }
-  return {};
+  return {links:{},status};
 }
 
 export async function onRequestGet({waitUntil,request}) {
@@ -50,8 +52,8 @@ export async function onRequestGet({waitUntil,request}) {
   const key = new URL("/api/portal",request.url).href;
   const previous = await cache.match(key);
   if(previous) return previous;
-  const links = await readPortal();
-  const response = Response.json({links},{
+  const result = await readPortal();
+  const response = Response.json(result,{
     headers:{"Cache-Control":"public, max-age=900","Access-Control-Allow-Origin":"https://appassets.androidplatform.net"}
   });
   waitUntil(cache.put(key,response.clone()));
